@@ -553,7 +553,7 @@
       ctx.fillStyle = stateColor;
       ctx.font = "600 10px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${n.name} • ${stateText}`, n.x + 4, y + 15);
+      ctx.fillText(`${n.name} ${Math.round(n.load)}/${n.capacity} • ${stateText}`, n.x + 4, y + 15);
       ctx.restore();
     });
   }
