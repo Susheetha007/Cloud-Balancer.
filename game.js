@@ -455,10 +455,24 @@
     nodes.forEach((n) => {
       const x = n.x - n.w / 2;
       const y = n.y - n.h / 2;
+      const loadRatio = Math.min(1, n.load / n.capacity);
+
+      let stateText = "AVAILABLE";
+      let stateColor = "#00ff88";
+      if (n.load >= n.capacity) {
+        stateText = "OVERLOADED";
+        stateColor = "#ff2a6d";
+      } else if (n.load > 60) {
+        stateText = "PROCESSING";
+        stateColor = "#b026ff";
+      } else if (n.load >= 20) {
+        stateText = "BALANCED";
+        stateColor = "#00f0ff";
+      }
 
       ctx.save();
       ctx.fillStyle = n.flash > 0 ? "rgba(0, 240, 255, 0.22)" : "rgba(12, 20, 40, 0.92)";
-      ctx.strokeStyle = n.load > 80 ? "#ff2a6d" : "rgba(0, 240, 255, 0.45)";
+      ctx.strokeStyle = n.load >= n.capacity ? "#ff2a6d" : "rgba(0, 240, 255, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(x, y, n.w, n.h, 8);
@@ -466,24 +480,22 @@
       ctx.stroke();
 
       // Status LED
-      ctx.fillStyle = n.load > 80 ? "#ff2a6d" : n.load > 55 ? "#b026ff" : "#00ff88";
+      ctx.fillStyle = stateColor;
       ctx.beginPath();
       ctx.arc(x + 11, y + 12, 3, 0, Math.PI * 2);
       ctx.fill();
 
       // Load bar inside workload panel
       const barW = n.w - 16;
-      const loadRatio = Math.min(1, n.load / n.capacity);
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       ctx.fillRect(x + 8, y + n.h - 11, barW, 5);
-      ctx.fillStyle = loadRatio > 0.8 ? "#ff2a6d" : loadRatio > 0.55 ? "#b026ff" : "#00ff88";
+      ctx.fillStyle = stateColor;
       ctx.fillRect(x + 8, y + n.h - 11, barW * loadRatio, 5);
 
-      ctx.fillStyle = n.load >= n.capacity ? "#ff2a6d" : "#e6f1ff";
-      ctx.font = "600 11px Segoe UI, sans-serif";
+      ctx.fillStyle = stateColor;
+      ctx.font = "600 10px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      const label = n.load >= n.capacity ? `${n.name} OVERLOAD!` : `${n.name} ${Math.round(n.load)}/${n.capacity}`;
-      ctx.fillText(label, n.x + 4, y + 16);
+      ctx.fillText(`${n.name} • ${stateText}`, n.x + 4, y + 15);
       ctx.restore();
     });
   }
