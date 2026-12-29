@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Balancer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="status-dot"></span>
+        <h1>CLOUD BALANCER</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">HIGH</span>
+          <span id="high-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">WAVE</span>
+          <span id="wave-val" class="stat-value">1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">UPTIME</span>
+          <div class="bar-track">
+            <div id="health-bar" class="bar-fill health-fill" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">REBALANCE [SPACE]</span>
+          <div class="bar-track">
+            <div id="charge-bar" class="bar-fill charge-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="sound-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="pause-btn" class="icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Start Overlay -->
+      <section id="start-overlay" class="overlay active">
+        <div class="panel">
+          <div class="badge">SYSTEM ONLINE // v2.4</div>
+          <h2>CLOUD BALANCER</h2>
+          <p class="subtitle">Route incoming traffic, block DDoS threats, and keep your cluster from overheating.</p>
+
+          <div class="legend">
+            <div class="legend-item">
+              <span class="dot cyan"></span>
+              <div><strong>HTTP Packet</strong><br />Catch to route &amp; score</div>
+            </div>
+            <div class="legend-item">
+              <span class="dot purple"></span>
+              <div><strong>Compute Job</strong><br />High score, adds node load</div>
+            </div>
+            <div class="legend-item">
+              <span class="dot red"></span>
+              <div><strong>DDoS Threat</strong><br />Click or Pulse to destroy!</div>
+            </div>
+            <div class="legend-item">
+              <span class="dot green"></span>
+              <div><strong>Coolant / Scale</strong><br />Cools nodes &amp; heals uptime</div>
+            </div>
+          </div>
+
+          <div class="controls-info">
+            <span><strong>Move:</strong> Mouse / Touch or A/D / ←/→</span>
+            <span><strong>Rebalance Pulse:</strong> Spacebar (clears threats &amp; balances load)</span>
+            <span><strong>Zap Threat:</strong> Click directly on red DDoS packets</span>
+          </div>
+
+          <button id="start-btn" class="primary-btn">INITIALIZE CLUSTER</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay">
+        <div class="panel compact">
+          <h2>CLUSTER PAUSED</h2>
+          <p class="subtitle">Traffic routing suspended.</p>
+          <button id="resume-btn" class="primary-btn">RESUME</button>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameover-overlay" class="overlay">
+        <div class="panel">
+          <div class="badge danger">CRITICAL FAILURE</div>
+          <h2>CLUSTER OFFLINE</h2>
+          <p class="subtitle">Uptime dropped to 0%. System diagnostics:</p>
+
+          <div class="results-grid">
+            <div class="result-cell">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="final-score" class="stat-value">0</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">PEAK WAVE</span>
+              <span id="final-wave" class="stat-value">1</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">PACKETS ROUTED</span>
+              <span id="final-packets" class="stat-value">0</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">THREATS BLOCKED</span>
+              <span id="final-threats" class="stat-value">0</span>
+            </div>
+          </div>
+
+          <button id="restart-btn" class="primary-btn">REBOOT CLUSTER</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
