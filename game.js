@@ -652,16 +652,6 @@
         : `${n.name} ${Math.round(n.load)}/${n.capacity} • ${stateText}`;
       ctx.fillText(infoText, n.x + 4, y + 15);
       ctx.restore();
-
-      if (p.weight) {
-        ctx.save();
-        ctx.fillStyle = "#040814";
-        ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(p.weight), p.x, p.y);
-        ctx.restore();
-      }
     });
   }
 
@@ -885,16 +875,6 @@
       ctx.textAlign = "center";
       ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
-
-      if (p.weight) {
-        ctx.save();
-        ctx.fillStyle = "#040814";
-        ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(p.weight), p.x, p.y);
-        ctx.restore();
-      }
     });
   }
 
@@ -1075,12 +1055,49 @@
     draggingPacket = null;
   });
 
+  canvas.addEventListener("touchstart", (e) => {
+    if (state !== "playing" || e.touches.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.touches[0].clientX - rect.left;
+    const my = e.touches[0].clientY - rect.top;
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const p = packets[i];
+      if (p.isStatic && Math.hypot(mx - p.x, my - p.y) <= p.r + 16) {
+        selectedPacket = p;
+        draggingPacket = p;
+        break;
+      }
+    }
+  }, { passive: true });
+
   canvas.addEventListener("touchmove", (e) => {
     if (e.touches.length > 0) {
       const rect = canvas.getBoundingClientRect();
-      player.targetX = e.touches[0].clientX - rect.left;
+      const mx = e.touches[0].clientX - rect.left;
+      const my = e.touches[0].clientY - rect.top;
+      player.targetX = mx;
+      if (draggingPacket && state === "playing") {
+        draggingPacket.x = mx;
+        draggingPacket.y = my;
+      }
     }
   }, { passive: true });
+
+  canvas.addEventListener("touchend", () => {
+    if (!draggingPacket || state !== "playing") {
+      draggingPacket = null;
+      return;
+    }
+    const targetNode = nodes.find(
+      (n) =>
+        draggingPacket.x >= n.x - n.w / 2 - 16 &&
+        draggingPacket.x <= n.x + n.w / 2 + 16 &&
+        draggingPacket.y >= n.y - n.h / 2 - 24 &&
+        draggingPacket.y <= n.y + n.h / 2 + 16
+    );
+    if (targetNode) routePacketToNode(draggingPacket, targetNode);
+    draggingPacket = null;
+  });
 
   canvas.addEventListener("mousedown", (e) => {
     if (state !== "playing") return;
