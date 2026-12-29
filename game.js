@@ -724,6 +724,30 @@
     });
   }
 
+  function drawLevelGuide() {
+    if (state !== "playing" || wave !== 1) return;
+    const msg = selectedPacket
+      ? "LEVEL 1 — STEP 2: Assign to a suitable server (Click node or press 1–4)"
+      : "LEVEL 1 — STEP 1: Select a workload unit (Click packet or press TAB)";
+
+    ctx.save();
+    ctx.fillStyle = "rgba(6, 11, 24, 0.78)";
+    ctx.strokeStyle = selectedPacket ? "rgba(0, 255, 136, 0.5)" : "rgba(0, 240, 255, 0.45)";
+    ctx.lineWidth = 1;
+    const boxW = Math.min(540, width - 80);
+    const boxX = (width - boxW) / 2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, 12, boxW, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = selectedPacket ? "#00ff88" : "#00f0ff";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, width / 2, 30);
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, width, height);
     drawGrid();
@@ -732,6 +756,7 @@
     drawPackets();
     drawPlayer();
     drawEffects();
+    drawLevelGuide();
   }
 
   let lastTime = performance.now();
