@@ -290,11 +290,19 @@
       n.flash = Math.max(0, n.flash - dt * 2.5);
     });
 
-    // Wave progression
-    const newWave = 1 + Math.floor(score / 350);
-    if (newWave > wave) {
-      wave = newWave;
-      addFloatingText(width / 2, height * 0.35, `TRAFFIC WAVE ${wave}`, "#00f0ff");
+    // Level completion & wave progression
+    const noOverload = nodes.every((n) => n.load < n.capacity);
+    const targetsMet =
+      wave === 1
+        ? packetsRouted >= 8 && noOverload
+        : packetsRouted >= wave * 12 &&
+          Math.max(nodes[0].load, nodes[1].load) <= 75 &&
+          Math.max(nodes[2].load, nodes[3].load) <= 75;
+
+    if (targetsMet) {
+      wave++;
+      score += 50;
+      addFloatingText(width / 2, height * 0.35, `LEVEL ${wave - 1} COMPLETE! +50`, "#00ff88");
       playTone(660, 0.25, "sine", 0.1);
     }
 
