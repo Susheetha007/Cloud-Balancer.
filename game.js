@@ -115,6 +115,7 @@
         w: Math.min(130, step - 16),
         h: 38,
         load: 15,
+        capacity: 100,
         flash: 0
       }));
     } else {
@@ -453,16 +454,16 @@
 
       // Load bar inside workload panel
       const barW = n.w - 16;
-      const loadRatio = n.load / 100;
+      const loadRatio = Math.min(1, n.load / n.capacity);
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       ctx.fillRect(x + 8, y + n.h - 11, barW, 5);
-      ctx.fillStyle = n.load > 80 ? "#ff2a6d" : n.load > 55 ? "#b026ff" : "#00ff88";
+      ctx.fillStyle = loadRatio > 0.8 ? "#ff2a6d" : loadRatio > 0.55 ? "#b026ff" : "#00ff88";
       ctx.fillRect(x + 8, y + n.h - 11, barW * loadRatio, 5);
 
       ctx.fillStyle = "#e6f1ff";
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${n.name} ${Math.round(n.load)}%`, n.x + 4, y + 16);
+      ctx.fillText(`${n.name} ${Math.round(n.load)}/${n.capacity}`, n.x + 4, y + 16);
       ctx.restore();
     });
   }
