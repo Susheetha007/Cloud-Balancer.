@@ -13,9 +13,11 @@
   // Overlays & buttons
   const startOverlay = document.getElementById("start-overlay");
   const pauseOverlay = document.getElementById("pause-overlay");
+  const winOverlay = document.getElementById("win-overlay");
   const gameoverOverlay = document.getElementById("gameover-overlay");
   const startBtn = document.getElementById("start-btn");
   const resumeBtn = document.getElementById("resume-btn");
+  const winRestartBtn = document.getElementById("win-restart-btn");
   const restartBtn = document.getElementById("restart-btn");
   const pauseBtn = document.getElementById("pause-btn");
   const restartLevelBtn = document.getElementById("restart-level-btn");
@@ -25,6 +27,11 @@
   const finalWaveEl = document.getElementById("final-wave");
   const finalPacketsEl = document.getElementById("final-packets");
   const finalThreatsEl = document.getElementById("final-threats");
+
+  const winScoreEl = document.getElementById("win-score");
+  const winTimeEl = document.getElementById("win-time");
+  const winPacketsEl = document.getElementById("win-packets");
+  const winThreatsEl = document.getElementById("win-threats");
 
   const HIGH_SCORE_KEY = "cloud_balancer_high_score";
   let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
@@ -301,10 +308,14 @@
           Math.max(nodes[2].load, nodes[3].load) <= 75;
 
     if (targetsMet) {
-      wave++;
       score += 50;
-      addFloatingText(width / 2, height * 0.35, `LEVEL ${wave - 1} COMPLETE! +50`, "#00ff88");
-      playTone(660, 0.25, "sine", 0.1);
+      if (wave === 1) {
+        wave = 2;
+        addFloatingText(width / 2, height * 0.35, "LEVEL 1 COMPLETE! +50", "#00ff88");
+        playTone(660, 0.25, "sine", 0.1);
+      } else {
+        winGame();
+      }
     }
 
     // Spawning
@@ -850,6 +861,7 @@
     state = "playing";
     startOverlay.classList.remove("active");
     pauseOverlay.classList.remove("active");
+    winOverlay.classList.remove("active");
     gameoverOverlay.classList.remove("active");
     playTone(440, 0.15, "sine", 0.08);
   }
@@ -862,6 +874,17 @@
       state = "playing";
       pauseOverlay.classList.remove("active");
     }
+  }
+
+  function winGame() {
+    state = "win";
+    winScoreEl.textContent = score;
+    winTimeEl.textContent = formatTime(elapsedTime);
+    winPacketsEl.textContent = packetsRouted;
+    winThreatsEl.textContent = threatsBlocked;
+    winOverlay.classList.add("active");
+    playTone(784, 0.35, "triangle", 0.12);
+    updateHUD();
   }
 
   function endGame() {
@@ -967,6 +990,7 @@
     state = "playing";
     startOverlay.classList.remove("active");
     pauseOverlay.classList.remove("active");
+    winOverlay.classList.remove("active");
     gameoverOverlay.classList.remove("active");
     updateHUD();
     playTone(440, 0.12, "sine", 0.08);
@@ -974,6 +998,7 @@
 
   startBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
+  winRestartBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
   restartLevelBtn.addEventListener("click", restartCurrentLevel);
   pauseBtn.addEventListener("click", togglePause);
