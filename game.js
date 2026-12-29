@@ -462,10 +462,11 @@
       ctx.fillStyle = loadRatio > 0.8 ? "#ff2a6d" : loadRatio > 0.55 ? "#b026ff" : "#00ff88";
       ctx.fillRect(x + 8, y + n.h - 11, barW * loadRatio, 5);
 
-      ctx.fillStyle = "#e6f1ff";
+      ctx.fillStyle = n.load >= n.capacity ? "#ff2a6d" : "#e6f1ff";
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${n.name} ${Math.round(n.load)}/${n.capacity}`, n.x + 4, y + 16);
+      const label = n.load >= n.capacity ? `${n.name} OVERLOAD!` : `${n.name} ${Math.round(n.load)}/${n.capacity}`;
+      ctx.fillText(label, n.x + 4, y + 16);
       ctx.restore();
     });
   }
