@@ -384,7 +384,7 @@
   }
 
   function drawGrid() {
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.06)";
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
     ctx.lineWidth = 1;
     const spacing = 40;
 
@@ -400,15 +400,44 @@
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    // Side server racks framing the playable area
+    const rackW = Math.min(26, width * 0.03);
+    if (rackW >= 14) {
+      const timeSec = performance.now() / 1000;
+      [0, width - rackW].forEach((rx, side) => {
+        ctx.fillStyle = "rgba(8, 14, 30, 0.85)";
+        ctx.fillRect(rx, 0, rackW, height);
+        ctx.strokeStyle = "rgba(0, 240, 255, 0.16)";
+        ctx.strokeRect(rx, 0, rackW, height);
+
+        for (let y = 18; y < height - 70; y += 28) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+          ctx.fillRect(rx + 4, y, rackW - 8, 18);
+          const blink = Math.sin(timeSec * 3 + y * 0.2 + side) > 0;
+          ctx.fillStyle = blink ? "rgba(0, 240, 255, 0.55)" : "rgba(0, 255, 136, 0.35)";
+          ctx.fillRect(rx + 6, y + 7, 4, 4);
+        }
+      });
+    }
   }
 
   function drawNodes() {
+    // Cluster workload panel backdrop
+    ctx.fillStyle = "rgba(6, 11, 24, 0.78)";
+    ctx.fillRect(0, height - 62, width, 62);
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.2)";
+    ctx.beginPath();
+    ctx.moveTo(0, height - 62);
+    ctx.lineTo(width, height - 62);
+    ctx.stroke();
+
     nodes.forEach((n) => {
       const x = n.x - n.w / 2;
       const y = n.y - n.h / 2;
 
       ctx.save();
-      ctx.fillStyle = n.flash > 0 ? "rgba(0, 240, 255, 0.22)" : "rgba(12, 20, 40, 0.9)";
+      ctx.fillStyle = n.flash > 0 ? "rgba(0, 240, 255, 0.22)" : "rgba(12, 20, 40, 0.92)";
       ctx.strokeStyle = n.load > 80 ? "#ff2a6d" : "rgba(0, 240, 255, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -416,7 +445,13 @@
       ctx.fill();
       ctx.stroke();
 
-      // Load bar inside node
+      // Status LED
+      ctx.fillStyle = n.load > 80 ? "#ff2a6d" : n.load > 55 ? "#b026ff" : "#00ff88";
+      ctx.beginPath();
+      ctx.arc(x + 11, y + 12, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Load bar inside workload panel
       const barW = n.w - 16;
       const loadRatio = n.load / 100;
       ctx.fillStyle = "rgba(255,255,255,0.08)";
@@ -427,7 +462,7 @@
       ctx.fillStyle = "#e6f1ff";
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${n.name} ${Math.round(n.load)}%`, n.x, y + 16);
+      ctx.fillText(`${n.name} ${Math.round(n.load)}%`, n.x + 4, y + 16);
       ctx.restore();
     });
   }
