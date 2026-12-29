@@ -306,9 +306,9 @@
       spawnTimer = interval * (0.75 + Math.random() * 0.5);
     }
 
-    // Update moving hazard
-    if (movingHazard) {
-      const speedMult = 1 + (wave - 1) * 0.15;
+    // Update moving hazard (Level 2+)
+    if (movingHazard && wave >= 2) {
+      const speedMult = 1 + (wave - 2) * 0.15;
       movingHazard.x += movingHazard.vx * speedMult * dt;
       if (movingHazard.x <= 32) {
         movingHazard.x = 32;
@@ -351,8 +351,8 @@
 
       if (p.x < p.r || p.x > width - p.r) p.vx *= -1;
 
-      // Deflect off fixed firewall obstacles and moving hazard
-      const allHazards = movingHazard ? [...obstacles, movingHazard] : obstacles;
+      // Deflect off fixed firewall obstacles and moving hazard (Level 2+)
+      const allHazards = movingHazard && wave >= 2 ? [...obstacles, movingHazard] : obstacles;
       for (const obs of allHazards) {
         if (
           p.x + p.r > obs.x &&
@@ -652,7 +652,7 @@
       ctx.restore();
     });
 
-    if (movingHazard) {
+    if (movingHazard && wave >= 2) {
       ctx.save();
       ctx.fillStyle = "rgba(255, 42, 109, 0.2)";
       ctx.strokeStyle = "#ff2a6d";
