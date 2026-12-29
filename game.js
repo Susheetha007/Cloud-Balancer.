@@ -514,8 +514,14 @@
 
   function routePacketToNode(p, target) {
     if (p.assignedNode) return;
+    if (p.type !== "coolant" && target.load >= target.capacity) {
+      addFloatingText(target.x, target.y - 28, "SERVER AT CAPACITY!", "#ff2a6d");
+      playTone(150, 0.14, "sawtooth", 0.08);
+      return;
+    }
+    const leastLoad = getLeastLoadedNode().load;
     p.assignedNode = target;
-    p.wasOptimal = target === getLeastLoadedNode();
+    p.wasOptimal = target.load <= leastLoad + 5;
     if (selectedPacket === p) selectedPacket = null;
     playTone(640, 0.06, "sine", 0.05);
   }
