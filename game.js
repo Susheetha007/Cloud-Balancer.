@@ -115,28 +115,64 @@
   }
 
   function layoutNodes() {
-    const count = nodeNames.length;
-    const margin = Math.min(80, width * 0.08);
-    const usable = width - margin * 2;
-    const step = usable / count;
-
-    if (nodes.length === 0) {
-      nodes = nodeNames.map((name, i) => ({
-        name,
-        x: margin + step * i + step / 2,
-        y: height - 34,
-        w: Math.min(130, step - 16),
-        h: 38,
-        load: 15,
-        capacity: 100,
-        flash: 0
-      }));
+    if (wave === 1) {
+      const panelW = Math.min(180, width * 0.28);
+      const pad = 28;
+      if (nodes.length !== 2) {
+        nodes = [
+          {
+            name: "EDGE-01",
+            x: pad + panelW / 2,
+            y: height - 34,
+            w: panelW,
+            h: 38,
+            load: 15,
+            capacity: 100,
+            flash: 0
+          },
+          {
+            name: "API-02",
+            x: width - pad - panelW / 2,
+            y: height - 34,
+            w: panelW,
+            h: 38,
+            load: 15,
+            capacity: 100,
+            flash: 0
+          }
+        ];
+      } else {
+        nodes[0].x = pad + panelW / 2;
+        nodes[0].y = height - 34;
+        nodes[0].w = panelW;
+        nodes[1].x = width - pad - panelW / 2;
+        nodes[1].y = height - 34;
+        nodes[1].w = panelW;
+      }
     } else {
-      nodes.forEach((n, i) => {
-        n.x = margin + step * i + step / 2;
-        n.y = height - 34;
-        n.w = Math.min(130, step - 16);
-      });
+      const count = nodeNames.length;
+      const margin = Math.min(80, width * 0.08);
+      const usable = width - margin * 2;
+      const step = usable / count;
+
+      if (nodes.length !== count) {
+        nodes = nodeNames.map((name, i) => ({
+          name,
+          x: margin + step * i + step / 2,
+          y: height - 34,
+          w: Math.min(130, step - 16),
+          h: 38,
+          load: 15,
+          capacity: 100,
+          flash: 0
+        }));
+      } else {
+        nodes.forEach((n, i) => {
+          n.x = margin + step * i + step / 2;
+          n.y = height - 34;
+          n.w = Math.min(130, step - 16);
+        });
+      }
     }
 
     // Fixed firewall obstacles in the mid-playfield
@@ -302,8 +338,9 @@
     const noOverload = nodes.every((n) => n.load < n.capacity);
     const targetsMet =
       wave === 1
-        ? packetsRouted >= 8 && noOverload
+        ? packetsRouted >= 5 && noOverload
         : packetsRouted >= wave * 12 &&
+          nodes.length >= 4 &&
           Math.max(nodes[0].load, nodes[1].load) <= 75 &&
           Math.max(nodes[2].load, nodes[3].load) <= 75;
 
@@ -311,6 +348,7 @@
       score += 50;
       if (wave === 1) {
         wave = 2;
+        layoutNodes();
         addFloatingText(width / 2, height * 0.35, "LEVEL 1 COMPLETE! +50", "#00ff88");
         playTone(660, 0.25, "sine", 0.1);
       } else {
