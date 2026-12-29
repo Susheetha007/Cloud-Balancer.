@@ -725,23 +725,47 @@
   }
 
   function drawLevelGuide() {
-    if (state !== "playing" || wave !== 1) return;
-    const msg = selectedPacket
-      ? "LEVEL 1 — STEP 2: Assign to a suitable server (Click node or press 1–4)"
-      : "LEVEL 1 — STEP 1: Select a workload unit (Click packet or press TAB)";
+    if (state !== "playing") return;
+
+    let msg = "";
+    let borderColor = "rgba(0, 240, 255, 0.45)";
+    let textColor = "#00f0ff";
+
+    if (wave === 1) {
+      msg = selectedPacket
+        ? "LEVEL 1 — STEP 2: Assign to a suitable server (Click node or press 1–4)"
+        : "LEVEL 1 — STEP 1: Select a workload unit (Click packet or press TAB)";
+      if (selectedPacket) {
+        borderColor = "rgba(0, 255, 136, 0.5)";
+        textColor = "#00ff88";
+      }
+    } else {
+      const feMax = Math.round(Math.max(nodes[0].load, nodes[1].load));
+      const beMax = Math.round(Math.max(nodes[2].load, nodes[3].load));
+      const feOk = feMax <= 75;
+      const beOk = beMax <= 75;
+      msg = `LEVEL ${wave} TARGETS — FE TIER (EDGE/API): ${feMax}/75 ${feOk ? "✓" : "⚠"}  |  BE TIER (DB/AUTH): ${beMax}/75 ${beOk ? "✓" : "⚠"}`;
+      if (!feOk || !beOk) {
+        borderColor = "rgba(255, 42, 109, 0.6)";
+        textColor = "#ff2a6d";
+      } else {
+        borderColor = "rgba(0, 255, 136, 0.5)";
+        textColor = "#00ff88";
+      }
+    }
 
     ctx.save();
     ctx.fillStyle = "rgba(6, 11, 24, 0.78)";
-    ctx.strokeStyle = selectedPacket ? "rgba(0, 255, 136, 0.5)" : "rgba(0, 240, 255, 0.45)";
+    ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1;
-    const boxW = Math.min(540, width - 80);
+    const boxW = Math.min(600, width - 80);
     const boxX = (width - boxW) / 2;
     ctx.beginPath();
     ctx.roundRect(boxX, 12, boxW, 28, 8);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = selectedPacket ? "#00ff88" : "#00f0ff";
+    ctx.fillStyle = textColor;
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(msg, width / 2, 30);
