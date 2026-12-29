@@ -84,6 +84,7 @@
   const nodeNames = ["EDGE-01", "API-02", "DB-03", "AUTH-04"];
   let nodes = [];
   let obstacles = [];
+  let movingHazard = null;
   let packets = [];
   let particles = [];
   let floatingTexts = [];
@@ -137,6 +138,15 @@
       { x: width * 0.28 - obsW / 2, y: height * 0.42, w: obsW, h: obsH },
       { x: width * 0.72 - obsW / 2, y: height * 0.56, w: obsW, h: obsH }
     ];
+
+    // Moving latency surge hazard
+    movingHazard = {
+      x: width * 0.5 - 45,
+      y: height * 0.28,
+      w: 90,
+      h: 14,
+      vx: 135
+    };
   }
 
   function resetGame() {
@@ -296,6 +306,19 @@
       spawnTimer = interval * (0.75 + Math.random() * 0.5);
     }
 
+    // Update moving hazard
+    if (movingHazard) {
+      const speedMult = 1 + (wave - 1) * 0.15;
+      movingHazard.x += movingHazard.vx * speedMult * dt;
+      if (movingHazard.x <= 32) {
+        movingHazard.x = 32;
+        movingHazard.vx = Math.abs(movingHazard.vx);
+      } else if (movingHazard.x + movingHazard.w >= width - 32) {
+        movingHazard.x = width - 32 - movingHazard.w;
+        movingHazard.vx = -Math.abs(movingHazard.vx);
+      }
+    }
+
     // Pulse wave animation
     if (pulseWave) {
       pulseWave.r += dt * 950;
@@ -328,8 +351,9 @@
 
       if (p.x < p.r || p.x > width - p.r) p.vx *= -1;
 
-      // Deflect off fixed firewall obstacles
-      for (const obs of obstacles) {
+      // Deflect off fixed firewall obstacles and moving hazard
+      const allHazards = movingHazard ? [...obstacles, movingHazard] : obstacles;
+      for (const obs of allHazards) {
         if (
           p.x + p.r > obs.x &&
           p.x - p.r < obs.x + obs.w &&
@@ -627,6 +651,23 @@
       ctx.fillText("FIREWALL", obs.x + obs.w / 2, obs.y + 11);
       ctx.restore();
     });
+
+    if (movingHazard) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 42, 109, 0.2)";
+      ctx.strokeStyle = "#ff2a6d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(movingHazard.x, movingHazard.y, movingHazard.w, movingHazard.h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff2a6d";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SURGE", movingHazard.x + movingHazard.w / 2, movingHazard.y + 10.5);
+      ctx.restore();
+    }
   }
 
   function drawPackets() {
