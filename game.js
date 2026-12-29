@@ -126,9 +126,10 @@
             x: pad + panelW / 2,
             y: height - 34,
             w: panelW,
-            h: 38,
-            load: 15,
+            h: 42,
+            load: 0,
             capacity: 100,
+            maxAssign: 40,
             flash: 0
           },
           {
@@ -136,9 +137,10 @@
             x: width - pad - panelW / 2,
             y: height - 34,
             w: panelW,
-            h: 38,
-            load: 15,
+            h: 42,
+            load: 0,
             capacity: 100,
+            maxAssign: 40,
             flash: 0
           }
         ];
@@ -196,18 +198,25 @@
 
   function spawnLevel1Workloads() {
     packets = [];
-    const types = ["http", "compute", "http", "coolant", "compute"];
+    const items = [
+      { type: "compute", weight: 45 },
+      { type: "http", weight: 24 },
+      { type: "compute", weight: 35 },
+      { type: "http", weight: 20 },
+      { type: "http", weight: 15 }
+    ];
     const startX = width * 0.22;
     const endX = width * 0.78;
-    const stepX = (endX - startX) / (types.length - 1);
-    types.forEach((type, i) => {
+    const stepX = (endX - startX) / (items.length - 1);
+    items.forEach((item, i) => {
       packets.push({
         x: startX + stepX * i,
         y: height * 0.24 + (i % 2 === 0 ? 0 : 28),
         vx: 0,
         vy: 0,
-        r: type === "compute" ? 18 : 15,
-        type,
+        r: item.type === "compute" ? 20 : 17,
+        type: item.type,
+        weight: item.weight,
         rot: 0,
         isStatic: true
       });
@@ -361,7 +370,7 @@
     const noOverload = nodes.every((n) => n.load < n.capacity);
     const targetsMet =
       wave === 1
-        ? packetsRouted >= 5 && noOverload
+        ? packetsRouted >= 4 && noOverload
         : packetsRouted >= wave * 12 &&
           nodes.length >= 4 &&
           Math.max(nodes[0].load, nodes[1].load) <= 75 &&
@@ -638,8 +647,21 @@
       ctx.fillStyle = stateColor;
       ctx.font = "600 10px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${n.name} ${Math.round(n.load)}/${n.capacity} • ${stateText}`, n.x + 4, y + 15);
+      const infoText = n.maxAssign
+        ? `${n.name} ${Math.round(n.load)}/${n.capacity} (≤${n.maxAssign})`
+        : `${n.name} ${Math.round(n.load)}/${n.capacity} • ${stateText}`;
+      ctx.fillText(infoText, n.x + 4, y + 15);
       ctx.restore();
+
+      if (p.weight) {
+        ctx.save();
+        ctx.fillStyle = "#040814";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(p.weight), p.x, p.y);
+        ctx.restore();
+      }
     });
   }
 
@@ -669,6 +691,11 @@
 
   function routePacketToNode(p, target) {
     if (p.assignedNode) return;
+    if (target.maxAssign && p.weight && p.weight > target.maxAssign) {
+      addFloatingText(target.x, target.y - 28, `MAX ≤${target.maxAssign}!`, "#ff2a6d");
+      playTone(150, 0.14, "sawtooth", 0.08);
+      return;
+    }
     if (p.type !== "coolant" && target.load >= target.capacity) {
       addFloatingText(target.x, target.y - 28, "SERVER AT CAPACITY!", "#ff2a6d");
       playTone(150, 0.14, "sawtooth", 0.08);
@@ -684,9 +711,10 @@
   function applyPacketToNode(p, target) {
     const isOptimal = p.wasOptimal;
     const bonus = isOptimal ? 10 : 0;
+    const loadAdd = p.weight || (p.type === "compute" ? 18 : 8);
 
     if (p.type === "http") {
-      target.load = Math.min(target.capacity, target.load + 8);
+      target.load = Math.min(target.capacity, target.load + loadAdd);
       target.flash = 0.7;
       score += 15 + bonus;
       packetsRouted++;
@@ -695,7 +723,7 @@
       addFloatingText(target.x, target.y - 26, isOptimal ? "+25 BALANCED!" : "+15 ROUTED", "#00f0ff");
       playTone(540, 0.08, "sine", 0.06);
     } else if (p.type === "compute") {
-      target.load = Math.min(target.capacity, target.load + 18);
+      target.load = Math.min(target.capacity, target.load + loadAdd);
       target.flash = 0.9;
       score += 40 + bonus;
       packetsRouted++;
@@ -817,6 +845,16 @@
       }
 
       ctx.restore();
+
+      if (p.weight) {
+        ctx.save();
+        ctx.fillStyle = "#040814";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(p.weight), p.x, p.y);
+        ctx.restore();
+      }
     });
   }
 
@@ -847,6 +885,16 @@
       ctx.textAlign = "center";
       ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
+
+      if (p.weight) {
+        ctx.save();
+        ctx.fillStyle = "#040814";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(p.weight), p.x, p.y);
+        ctx.restore();
+      }
     });
   }
 
