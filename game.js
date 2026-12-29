@@ -87,10 +87,12 @@
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = rect.width;
     height = rect.height;
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     player.y = height - 92;
     if (player.x === 0) player.x = width / 2;
