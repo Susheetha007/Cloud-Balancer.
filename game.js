@@ -83,6 +83,7 @@
 
   const nodeNames = ["EDGE-01", "API-02", "DB-03", "AUTH-04"];
   let nodes = [];
+  let obstacles = [];
   let packets = [];
   let particles = [];
   let floatingTexts = [];
@@ -128,6 +129,14 @@
         n.w = Math.min(130, step - 16);
       });
     }
+
+    // Fixed firewall obstacles in the mid-playfield
+    const obsW = Math.min(110, width * 0.14);
+    const obsH = 16;
+    obstacles = [
+      { x: width * 0.28 - obsW / 2, y: height * 0.42, w: obsW, h: obsH },
+      { x: width * 0.72 - obsW / 2, y: height * 0.56, w: obsW, h: obsH }
+    ];
   }
 
   function resetGame() {
@@ -318,6 +327,20 @@
       p.rot += dt * 2.4;
 
       if (p.x < p.r || p.x > width - p.r) p.vx *= -1;
+
+      // Deflect off fixed firewall obstacles
+      for (const obs of obstacles) {
+        if (
+          p.x + p.r > obs.x &&
+          p.x - p.r < obs.x + obs.w &&
+          p.y + p.r > obs.y &&
+          p.y - p.r < obs.y + obs.h
+        ) {
+          p.y = obs.y - p.r;
+          p.vx = (p.x < obs.x + obs.w / 2 ? -1 : 1) * (90 + Math.random() * 60);
+          playTone(300, 0.04, "triangle", 0.03);
+        }
+      }
 
       // Check collision with player router
       const hitPlayer =
@@ -587,6 +610,25 @@
     updateHUD();
   }
 
+  function drawObstacles() {
+    obstacles.forEach((obs) => {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 166, 0, 0.14)";
+      ctx.strokeStyle = "#ffa600";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffa600";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FIREWALL", obs.x + obs.w / 2, obs.y + 11);
+      ctx.restore();
+    });
+  }
+
   function drawPackets() {
     packets.forEach((p) => {
       if (p.assignedNode) {
@@ -685,6 +727,7 @@
   function render() {
     ctx.clearRect(0, 0, width, height);
     drawGrid();
+    drawObstacles();
     drawNodes();
     drawPackets();
     drawPlayer();
