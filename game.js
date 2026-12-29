@@ -84,6 +84,7 @@
   let packets = [];
   let particles = [];
   let floatingTexts = [];
+  let selectedPacket = null;
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -140,6 +141,7 @@
     particles = [];
     floatingTexts = [];
     nodes = [];
+    selectedPacket = null;
     layoutNodes();
     player.x = width / 2;
     player.targetX = null;
@@ -492,10 +494,55 @@
     ctx.restore();
   }
 
+  function routePacketToNode(p, target) {
+    if (p.type === "http") {
+      target.load = Math.min(target.capacity, target.load + 8);
+      target.flash = 0.7;
+      score += 15;
+      packetsRouted++;
+      rebalanceCharge = Math.min(100, rebalanceCharge + 4);
+      addParticles(p.x, p.y, "#00f0ff", 10);
+      addFloatingText(target.x, target.y - 26, "+15 ROUTED", "#00f0ff");
+      playTone(540, 0.08, "sine", 0.06);
+    } else if (p.type === "compute") {
+      target.load = Math.min(target.capacity, target.load + 18);
+      target.flash = 0.9;
+      score += 40;
+      packetsRouted++;
+      rebalanceCharge = Math.min(100, rebalanceCharge + 7);
+      addParticles(p.x, p.y, "#b026ff", 14);
+      addFloatingText(target.x, target.y - 26, "+40 ROUTED", "#b026ff");
+      playTone(420, 0.12, "triangle", 0.08);
+      if (target.load >= target.capacity) {
+        health -= 12;
+        addFloatingText(target.x, target.y - 42, "OVERLOAD!", "#ff2a6d");
+        playTone(150, 0.2, "sawtooth", 0.09);
+      }
+    } else if (p.type === "coolant") {
+      nodes.forEach((n) => (n.load = Math.max(0, n.load - 22)));
+      health = Math.min(100, health + 10);
+      score += 20;
+      addParticles(p.x, p.y, "#00ff88", 14);
+      addFloatingText(target.x, target.y - 26, "COOLED +10%", "#00ff88");
+      playTone(760, 0.14, "sine", 0.08);
+    }
+    const idx = packets.indexOf(p);
+    if (idx !== -1) packets.splice(idx, 1);
+    if (selectedPacket === p) selectedPacket = null;
+    updateHUD();
+  }
+
   function drawPackets() {
     packets.forEach((p) => {
       ctx.save();
       ctx.translate(p.x, p.y);
+      if (p === selectedPacket) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.rotate(p.rot);
 
       if (p.type === "http") {
@@ -629,6 +676,18 @@
       e.preventDefault();
       triggerRebalance();
     }
+    if (e.key === "Tab" && state === "playing") {
+      e.preventDefault();
+      const selectable = packets.filter((p) => p.type !== "ddos");
+      if (selectable.length > 0) {
+        const idx = selectable.indexOf(selectedPacket);
+        selectedPacket = selectable[(idx + 1) % selectable.length];
+      }
+    }
+    if (["1", "2", "3", "4"].includes(e.key) && state === "playing" && selectedPacket) {
+      const nodeIdx = Number(e.key) - 1;
+      if (nodes[nodeIdx]) routePacketToNode(selectedPacket, nodes[nodeIdx]);
+    }
     if (e.key === "p" || e.key === "P" || e.key === "Escape") {
       if (state === "playing" || state === "paused") togglePause();
     }
@@ -657,22 +716,38 @@
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
-    // Click to zap DDoS threats
+    // Click to zap DDoS threats or select/route workload units
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i];
-      if (p.type === "ddos") {
-        const dist = Math.hypot(mx - p.x, my - p.y);
-        if (dist <= p.r + 16) {
-          addParticles(p.x, p.y, "#ff2a6d", 16);
-          addFloatingText(p.x, p.y, "+25 ZAPPED", "#ff2a6d");
-          score += 25;
-          threatsBlocked++;
-          rebalanceCharge = Math.min(100, rebalanceCharge + 6);
-          playTone(720, 0.09, "square", 0.06);
-          packets.splice(i, 1);
-          updateHUD();
-          break;
-        }
+      const dist = Math.hypot(mx - p.x, my - p.y);
+      if (p.type === "ddos" && dist <= p.r + 16) {
+        addParticles(p.x, p.y, "#ff2a6d", 16);
+        addFloatingText(p.x, p.y, "+25 ZAPPED", "#ff2a6d");
+        score += 25;
+        threatsBlocked++;
+        rebalanceCharge = Math.min(100, rebalanceCharge + 6);
+        playTone(720, 0.09, "square", 0.06);
+        packets.splice(i, 1);
+        updateHUD();
+        return;
+      } else if (p.type !== "ddos" && dist <= p.r + 14) {
+        selectedPacket = p;
+        playTone(620, 0.05, "sine", 0.04);
+        return;
+      }
+    }
+
+    // Click a server node to route the selected workload unit
+    if (selectedPacket) {
+      const clickedNode = nodes.find(
+        (n) =>
+          mx >= n.x - n.w / 2 &&
+          mx <= n.x + n.w / 2 &&
+          my >= n.y - n.h / 2 &&
+          my <= n.y + n.h / 2
+      );
+      if (clickedNode) {
+        routePacketToNode(selectedPacket, clickedNode);
       }
     }
   });
