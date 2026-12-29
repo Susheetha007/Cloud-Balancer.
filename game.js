@@ -97,6 +97,7 @@
   let particles = [];
   let floatingTexts = [];
   let selectedPacket = null;
+  let draggingPacket = null;
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -193,6 +194,26 @@
     };
   }
 
+  function spawnLevel1Workloads() {
+    packets = [];
+    const types = ["http", "compute", "http", "coolant", "compute"];
+    const startX = width * 0.22;
+    const endX = width * 0.78;
+    const stepX = (endX - startX) / (types.length - 1);
+    types.forEach((type, i) => {
+      packets.push({
+        x: startX + stepX * i,
+        y: height * 0.24 + (i % 2 === 0 ? 0 : 28),
+        vx: 0,
+        vy: 0,
+        r: type === "compute" ? 18 : 15,
+        type,
+        rot: 0,
+        isStatic: true
+      });
+    });
+  }
+
   function resetGame() {
     score = 0;
     wave = 1;
@@ -208,7 +229,9 @@
     floatingTexts = [];
     nodes = [];
     selectedPacket = null;
+    draggingPacket = null;
     layoutNodes();
+    spawnLevel1Workloads();
     player.x = width / 2;
     player.targetX = null;
     updateHUD();
@@ -356,12 +379,14 @@
       }
     }
 
-    // Spawning
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnPacket();
-      const interval = Math.max(0.24, 0.95 - wave * 0.065);
-      spawnTimer = interval * (0.75 + Math.random() * 0.5);
+    // Spawning (Level 2+ only; Level 1 uses static draggable workloads)
+    if (wave >= 2) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnPacket();
+        const interval = Math.max(0.24, 0.95 - wave * 0.065);
+        spawnTimer = interval * (0.75 + Math.random() * 0.5);
+      }
     }
 
     // Update moving hazard (Level 2+)
@@ -402,6 +427,8 @@
         }
         continue;
       }
+
+      if (p.isStatic) continue;
 
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -969,7 +996,35 @@
 
   canvas.addEventListener("mousemove", (e) => {
     const rect = canvas.getBoundingClientRect();
-    player.targetX = e.clientX - rect.left;
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    player.targetX = mx;
+    if (draggingPacket && state === "playing") {
+      draggingPacket.x = mx;
+      draggingPacket.y = my;
+    }
+  });
+
+  canvas.addEventListener("mouseup", (e) => {
+    if (!draggingPacket || state !== "playing") {
+      draggingPacket = null;
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    const targetNode = nodes.find(
+      (n) =>
+        mx >= n.x - n.w / 2 - 16 &&
+        mx <= n.x + n.w / 2 + 16 &&
+        my >= n.y - n.h / 2 - 24 &&
+        my <= n.y + n.h / 2 + 16
+    );
+    if (targetNode) {
+      routePacketToNode(draggingPacket, targetNode);
+    }
+    draggingPacket = null;
   });
 
   canvas.addEventListener("touchmove", (e) => {
@@ -1001,6 +1056,7 @@
         return;
       } else if (p.type !== "ddos" && dist <= p.r + 14) {
         selectedPacket = p;
+        if (p.isStatic) draggingPacket = p;
         playTone(620, 0.05, "sine", 0.04);
         return;
       }
