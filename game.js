@@ -129,7 +129,7 @@
             h: 42,
             load: 0,
             capacity: 100,
-            maxAssign: 40,
+            maxAssign: 30,
             flash: 0
           },
           {
@@ -140,7 +140,7 @@
             h: 42,
             load: 0,
             capacity: 100,
-            maxAssign: 40,
+            maxAssign: 50,
             flash: 0
           }
         ];
@@ -203,7 +203,8 @@
       { type: "http", weight: 24 },
       { type: "compute", weight: 35 },
       { type: "http", weight: 20 },
-      { type: "http", weight: 15 }
+      { type: "http", weight: 15 },
+      { type: "http", weight: 28 }
     ];
     const startX = width * 0.22;
     const endX = width * 0.78;
