@@ -6,6 +6,7 @@
   const scoreEl = document.getElementById("score-val");
   const highEl = document.getElementById("high-val");
   const waveEl = document.getElementById("wave-val");
+  const timeEl = document.getElementById("time-val");
   const healthBar = document.getElementById("health-bar");
   const chargeBar = document.getElementById("charge-bar");
 
@@ -60,6 +61,7 @@
   let state = "start"; // start | playing | paused | gameover
   let score = 0;
   let wave = 1;
+  let elapsedTime = 0;
   let health = 100;
   let rebalanceCharge = 100;
   let packetsRouted = 0;
@@ -131,6 +133,7 @@
   function resetGame() {
     score = 0;
     wave = 1;
+    elapsedTime = 0;
     health = 100;
     rebalanceCharge = 100;
     packetsRouted = 0;
@@ -148,9 +151,16 @@
     updateHUD();
   }
 
+  function formatTime(sec) {
+    const mins = Math.floor(sec / 60);
+    const secs = Math.floor(sec % 60);
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
   function updateHUD() {
     scoreEl.textContent = score;
     waveEl.textContent = wave;
+    timeEl.textContent = formatTime(elapsedTime);
     healthBar.style.width = `${Math.max(0, Math.min(100, health))}%`;
     chargeBar.style.width = `${Math.max(0, Math.min(100, rebalanceCharge))}%`;
     if (score > highScore) {
@@ -236,6 +246,7 @@
   }
 
   function update(dt) {
+    elapsedTime += dt;
     gridOffset = (gridOffset + dt * 45) % 40;
 
     // Player movement
