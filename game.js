@@ -496,23 +496,26 @@
   }
 
   function routePacketToNode(p, target) {
+    const isOptimal = target === getLeastLoadedNode();
+    const bonus = isOptimal ? 10 : 0;
+
     if (p.type === "http") {
       target.load = Math.min(target.capacity, target.load + 8);
       target.flash = 0.7;
-      score += 15;
+      score += 15 + bonus;
       packetsRouted++;
       rebalanceCharge = Math.min(100, rebalanceCharge + 4);
       addParticles(p.x, p.y, "#00f0ff", 10);
-      addFloatingText(target.x, target.y - 26, "+15 ROUTED", "#00f0ff");
+      addFloatingText(target.x, target.y - 26, isOptimal ? "+25 BALANCED!" : "+15 ROUTED", "#00f0ff");
       playTone(540, 0.08, "sine", 0.06);
     } else if (p.type === "compute") {
       target.load = Math.min(target.capacity, target.load + 18);
       target.flash = 0.9;
-      score += 40;
+      score += 40 + bonus;
       packetsRouted++;
       rebalanceCharge = Math.min(100, rebalanceCharge + 7);
       addParticles(p.x, p.y, "#b026ff", 14);
-      addFloatingText(target.x, target.y - 26, "+40 ROUTED", "#b026ff");
+      addFloatingText(target.x, target.y - 26, isOptimal ? "+50 BALANCED!" : "+40 ROUTED", "#b026ff");
       playTone(420, 0.12, "triangle", 0.08);
       if (target.load >= target.capacity) {
         health -= 12;
