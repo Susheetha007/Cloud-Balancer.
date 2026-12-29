@@ -18,6 +18,7 @@
   const resumeBtn = document.getElementById("resume-btn");
   const restartBtn = document.getElementById("restart-btn");
   const pauseBtn = document.getElementById("pause-btn");
+  const restartLevelBtn = document.getElementById("restart-level-btn");
   const soundBtn = document.getElementById("sound-btn");
 
   const finalScoreEl = document.getElementById("final-score");
@@ -959,9 +960,22 @@
     }
   });
 
+  function restartCurrentLevel() {
+    const currentWave = wave;
+    resetGame();
+    wave = currentWave;
+    state = "playing";
+    startOverlay.classList.remove("active");
+    pauseOverlay.classList.remove("active");
+    gameoverOverlay.classList.remove("active");
+    updateHUD();
+    playTone(440, 0.12, "sine", 0.08);
+  }
+
   startBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
   restartBtn.addEventListener("click", startGame);
+  restartLevelBtn.addEventListener("click", restartCurrentLevel);
   pauseBtn.addEventListener("click", togglePause);
 
   soundBtn.addEventListener("click", () => {
