@@ -285,6 +285,23 @@
     // Update packets
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i];
+
+      if (p.assignedNode) {
+        const dx = p.assignedNode.x - p.x;
+        const dy = p.assignedNode.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        const flySpeed = 920;
+        if (dist <= 18) {
+          applyPacketToNode(p, p.assignedNode);
+          packets.splice(i, 1);
+        } else {
+          p.x += (dx / dist) * flySpeed * dt;
+          p.y += (dy / dist) * flySpeed * dt;
+          p.rot += dt * 8;
+        }
+        continue;
+      }
+
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += dt * 2.4;
@@ -496,7 +513,15 @@
   }
 
   function routePacketToNode(p, target) {
-    const isOptimal = target === getLeastLoadedNode();
+    if (p.assignedNode) return;
+    p.assignedNode = target;
+    p.wasOptimal = target === getLeastLoadedNode();
+    if (selectedPacket === p) selectedPacket = null;
+    playTone(640, 0.06, "sine", 0.05);
+  }
+
+  function applyPacketToNode(p, target) {
+    const isOptimal = p.wasOptimal;
     const bonus = isOptimal ? 10 : 0;
 
     if (p.type === "http") {
@@ -505,7 +530,7 @@
       score += 15 + bonus;
       packetsRouted++;
       rebalanceCharge = Math.min(100, rebalanceCharge + 4);
-      addParticles(p.x, p.y, "#00f0ff", 10);
+      addParticles(target.x, target.y - 10, "#00f0ff", 10);
       addFloatingText(target.x, target.y - 26, isOptimal ? "+25 BALANCED!" : "+15 ROUTED", "#00f0ff");
       playTone(540, 0.08, "sine", 0.06);
     } else if (p.type === "compute") {
@@ -514,7 +539,7 @@
       score += 40 + bonus;
       packetsRouted++;
       rebalanceCharge = Math.min(100, rebalanceCharge + 7);
-      addParticles(p.x, p.y, "#b026ff", 14);
+      addParticles(target.x, target.y - 10, "#b026ff", 14);
       addFloatingText(target.x, target.y - 26, isOptimal ? "+50 BALANCED!" : "+40 ROUTED", "#b026ff");
       playTone(420, 0.12, "triangle", 0.08);
       if (target.load >= target.capacity) {
@@ -526,18 +551,26 @@
       nodes.forEach((n) => (n.load = Math.max(0, n.load - 22)));
       health = Math.min(100, health + 10);
       score += 20;
-      addParticles(p.x, p.y, "#00ff88", 14);
+      addParticles(target.x, target.y - 10, "#00ff88", 14);
       addFloatingText(target.x, target.y - 26, "COOLED +10%", "#00ff88");
       playTone(760, 0.14, "sine", 0.08);
     }
-    const idx = packets.indexOf(p);
-    if (idx !== -1) packets.splice(idx, 1);
-    if (selectedPacket === p) selectedPacket = null;
     updateHUD();
   }
 
   function drawPackets() {
     packets.forEach((p) => {
+      if (p.assignedNode) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.assignedNode.x, p.assignedNode.y);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(p.x, p.y);
       if (p === selectedPacket) {
